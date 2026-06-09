@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Dharma Labs — Pamungkas Scalper Monitor FINAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .flash-green { animation: flashG 0.3s ease-out; }
+        .flash-red { animation: flashR 0.3s ease-out; }
+        @keyframes flashG { 0% { background-color: rgba(16, 185, 129, 0.4); } 100% { background-color: transparent; } }
+        @keyframes flashR { 0% { background-color: rgba(239, 68, 68, 0.4); } 100% { background-color: transparent; } }
+        
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+        .slide-up { animation: slideUp 0.2s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .spark-canvas { width: 100%; height: 50px; display: block; }
+        .card-hover { transition: transform 0.15s, box-shadow 0.15s; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 15px 35px -5px rgba(0,0,0,0.4); }
+        .pulse-dot { animation: pulseDot 1.5s ease-in-out infinite; }
+        @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        
+        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body class="bg-slate-950 text-gray-100 font-sans antialiased">
+
+    <!-- Welcome Screen -->
+    <div id="welcome-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col justify-center items-center p-6 fade-in">
+        <div class="max-w-2xl text-center space-y-6 bg-slate-900 border border-slate-800 p-8 md:p-12 rounded-2xl shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-10 -left-10 w-40 h-40 bg-emerald-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl"></div>
+            <div class="space-y-2">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full text-xs font-semibold tracking-widest uppercase">⚡ Scalper FINAL</div>
+                <h1 class="text-4xl md:text-5xl font-black tracking-tight text-white mt-3">DHARMA <span class="text-emerald-500 font-light">FINAL</span></h1>
+                <div class="w-16 h-1 bg-emerald-500 mx-auto mt-4 rounded-full"></div>
+            </div>
+            <div class="space-y-3 text-gray-400 text-sm leading-relaxed">
+                <p><strong class="text-white">Pamungkas Scalper Monitor FINAL</strong> — gabungan performa tinggi & fitur scalper lengkap.</p>
+                <p>✅ Update efisien &nbsp;|&nbsp; ✅ R:R & Alert &nbsp;|&nbsp; ✅ Sorting & Stat &nbsp;|&nbsp; ✅ AI Guidance</p>
+            </div>
+            <button onclick="launchDashboard()" class="w-full sm:w-auto px-8 py-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition-all duration-200">🚀 Buka Monitor</button>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="main-dashboard" class="hidden">
+        <!-- Ticker Tape -->
+        <div class="bg-slate-900/80 border-b border-slate-800 overflow-hidden py-1.5 backdrop-blur-sm">
+            <div id="ticker-tape" class="flex whitespace-nowrap text-[11px] font-mono"></div>
+        </div>
+        
+        <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur-sm sticky top-0 z-50 px-4 py-2.5 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div id="status-indicator" class="w-2.5 h-2.5 bg-gray-600 rounded-full"></div>
+                <h1 class="text-sm font-bold tracking-wider text-white">PAMUNGKAS <span class="text-emerald-400">SCALPER FINAL</span></h1>
+            </div>
+            <div class="flex items-center space-x-3 text-xs">
+                <span class="text-gray-500 hidden md:inline">Latency: <span id="latency-display" class="text-gray-400">-</span>ms</span>
+                <span id="feed-status" class="font-semibold text-gray-500">MENGHUBUNGI BURSA...</span>
+            </div>
+        </header>
+
+        <main class="p-3 md:p-5 max-w-7xl mx-auto space-y-4">
+            <!-- Quick Stats Bar -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="glass-panel rounded-lg p-3 text-center"><div class="text-[10px] text-gray-500 uppercase">Total Ticker</div><div id="stat-total" class="text-xl font-black text-white">0</div></div>
+                <div class="glass-panel rounded-lg p-3 text-center"><div class="text-[10px] text-gray-500 uppercase">Bullish</div><div id="stat-bullish" class="text-xl font-black text-emerald-400">0</div></div>
+                <div class="glass-panel rounded-lg p-3 text-center"><div class="text-[10px] text-gray-500 uppercase">Bearish</div><div id="stat-bearish" class="text-xl font-black text-red-400">0</div></div>
+                <div class="glass-panel rounded-lg p-3 text-center"><div class="text-[10px] text-gray-500 uppercase">Avg Change</div><div id="stat-avg" class="text-xl font-black text-gray-300">0%</div></div>
+            </div>
+
+            <!-- 3 Primary Cards -->
+            <section id="primary-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <!-- Watchlist Table -->
+                <section class="lg:col-span-2 glass-panel rounded-xl p-4 shadow-lg">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
+                        <div class="flex items-center space-x-2">
+                            <h3 class="text-base font-bold text-white">📋 Watchlist</h3>
+                            <button onclick="sortWatchlistByMomentum()" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-gray-300 px-2 py-1 rounded transition">🔥 Sort</button>
+                            <button onclick="sortWatchlistByName()" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-gray-300 px-2 py-1 rounded transition">A-Z</button>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <input type="text" id="new-ticker-input" placeholder="Ticker" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-bold uppercase focus:outline-none focus:border-emerald-500 w-24">
+                            <button onclick="addNewTicker()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg">+</button>
+                            <button onclick="resetWatchlist()" class="bg-slate-700 hover:bg-slate-600 text-gray-300 font-bold text-xs px-3 py-1.5 rounded-lg">↺</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="text-gray-500 border-b border-slate-700">
+                                <tr><th class="pb-2">Ticker</th><th class="pb-2">Last</th><th class="pb-2">Change</th><th class="pb-2">Vol</th><th class="pb-2 text-center">RR</th><th class="pb-2 text-right">Aksi</th></tr>
+                            </thead>
+                            <tbody id="watchlist-body" class="divide-y divide-slate-700/30"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Right Panel -->
+                <div class="space-y-4">
+                    <!-- Calculator with RR -->
+                    <section class="glass-panel rounded-xl p-4 shadow-lg">
+                        <h3 class="text-sm font-bold mb-3 flex justify-between">
+                            <span>⚡ Kalkulator Scalper</span>
+                            <span id="calc-active-ticker" class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded font-mono hidden"></span>
+                        </h3>
+                        <div class="space-y-3 text-xs">
+                            <div><div class="flex justify-between mb-1"><label class="text-gray-400">Harga Beli</label><button id="btn-lock" onclick="togglePriceLock()" class="text-[10px] text-emerald-400 hidden">🔒 Kunci</button></div><input type="number" id="calc-buy" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold focus:border-emerald-500" value="140"></div>
+                            <div><label class="text-gray-400 mb-1 block">Harga Jual (Target)</label><input type="number" id="calc-sell" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold" value="145"></div>
+                            <div class="grid grid-cols-2 gap-2"><div><label class="text-gray-400">Lot</label><input type="number" id="calc-lot" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold" value="100"></div><div><label class="text-gray-400">Fee %</label><input type="number" id="calc-fee" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold" value="0.4" step="0.05"></div></div>
+                            <div><label class="text-gray-400">Stop Loss (Auto R:R)</label><input type="number" id="calc-sl" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold" value="136"></div>
+                        </div>
+                        <div class="mt-3 p-2 bg-slate-900/50 rounded-lg">
+                            <div class="flex justify-between"><span class="text-[10px] text-gray-500">Risk : Reward</span><span id="rr-display" class="text-lg font-black text-emerald-400">1:0</span></div>
+                            <div class="w-full bg-slate-800 rounded-full h-1.5 mt-1"><div id="rr-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div></div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-slate-700 space-y-1">
+                            <div class="flex justify-between text-gray-400"><span>Modal:</span><span id="res-capital" class="text-white font-semibold">Rp0</span></div>
+                            <div class="flex justify-between text-gray-400"><span>Fee:</span><span id="res-fee" class="text-red-400">Rp0</span></div>
+                            <div class="flex justify-between items-center pt-1"><span class="font-bold text-white">Net P/L:</span><div class="text-right"><span id="res-net" class="text-lg font-black text-emerald-400 block">Rp0</span><span id="res-pct" class="text-[10px] text-gray-500">0%</span></div></div>
+                        </div>
+                        <div class="mt-3 flex space-x-1">
+                            <button onclick="setQuickTarget(1)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-gray-300 py-1.5 rounded">+1%</button>
+                            <button onclick="setQuickTarget(2)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-gray-300 py-1.5 rounded">+2%</button>
+                            <button onclick="setQuickTarget(3)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-gray-300 py-1.5 rounded">+3%</button>
+                            <button onclick="setQuickTarget(5)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-gray-300 py-1.5 rounded">+5%</button>
+                        </div>
+                    </section>
+
+                    <!-- Price Alerts -->
+                    <section class="glass-panel rounded-xl p-4 shadow-lg">
+                        <h3 class="text-xs font-bold text-amber-400 mb-2 flex justify-between"><span>🔔 Price Alerts</span><button onclick="requestNotificationPermission()" class="text-[9px] text-gray-500">🔔 Izin Notif</button></h3>
+                        <div id="alerts-container" class="space-y-1.5 max-h-28 overflow-y-auto text-[11px]"></div>
+                        <div class="mt-2 flex space-x-1"><input type="number" id="alert-price-input" placeholder="Harga target" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs"><button onclick="addPriceAlert()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs px-3 py-1 rounded">Set</button></div>
+                    </section>
+
+                    <!-- AI Guidance -->
+                    <section class="glass-panel rounded-xl border border-blue-900/40 p-4 shadow-lg relative overflow-hidden">
+                        <div class="absolute top-0 right-0 px-2 py-0.5 bg-blue-600 text-[9px] font-black text-white rounded-bl uppercase">AI</div>
+                        <h3 class="text-xs font-bold text-blue-400 mb-2">⚛️ Dharma AI</h3>
+                        <div id="ai-insight-box" class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-[11px] leading-relaxed text-gray-400 min-h-[60px] flex items-center justify-center text-center">Klik emiten untuk analisis AI.</div>
+                        <div id="ai-potency-container" class="mt-2 space-y-1 hidden slide-up"><div class="flex justify-between text-[10px]"><span>Potensi:</span><span id="ai-potency-rate" class="text-white">0%</span></div><div class="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden"><div id="ai-potency-bar" class="h-full bg-blue-500 rounded-full transition-all" style="width:0%"></div></div></div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Top Gainers & Losers -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <section class="glass-panel rounded-xl p-4"><h3 class="text-sm font-bold mb-3 text-emerald-400">🚀 Top 10 Gainers</h3><div class="overflow-x-auto"><table class="w-full text-left text-[11px]"><thead><tr class="border-b border-slate-700 text-gray-500"><th>#</th><th>Ticker</th><th>Price</th><th class="text-right">Change</th></tr></thead><tbody id="top-gainers-body"></tbody></table></div></section>
+                <section class="glass-panel rounded-xl p-4"><h3 class="text-sm font-bold mb-3 text-red-400">📉 Top 10 Losers</h3><div class="overflow-x-auto"><table class="w-full text-left text-[11px]"><thead><tr class="border-b border-slate-700 text-gray-500"><th>#</th><th>Ticker</th><th>Price</th><th class="text-right">Change</th></tr></thead><tbody id="top-losers-body"></tbody></table></div></section>
+            </div>
+            <footer class="text-center text-[10px] text-gray-600 pt-3 pb-6 border-t border-slate-800/40">© 2026 Dharma Labs FINAL — Data 6 detik, fitur scalper lengkap</footer>
+        </main>
+    </div>
+
+    <audio id="alert-sound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2teleR0NZKrk7rNsGgxJkNTsvXwkDk+L0O+0dSQPUIjN7LVyJQ1MiMzrsnMiDUyGzOuwdyQMTIfL6q12JgxMhsnrrnUjDEuGyOerdiIMS4bH5Kl1IQxLhsbkpnUfDEuGxOOmch8LS4bD4aVvHgtLhsPgpG4dC0uGw9+jbRwLS4bD3aJqGwtLhsPcoWgZC0uGw9qeaBULS4bD1ZllEQtLhsPTl2QPC0uGw9GTYg0LS4bDzY1fDAtLhsPLiVwKC0uGw8uJWAgLS4bDyYhXBgtLhsPFhFUFC0uGw8ODUwMLS4bDvIJSAQtLhsO6gU/8CkuGw7Z+TvYKS4bDtX1O8gpLhsOyek3uCkuGw696TOgKS4bDrXlM5gpLhsOpeUviCkuGw6N5SuIKS4bDn3dI3ApLhsObd0fcCkuGw5V3RtsKS4bDj3VD2gpLhsOJdUPZCkuGw4V1QtcKS4bDf3M/1wpLhsN7cj7VCkuGw3NuOtMKS4bDb2w60QpLhsNrajrPCkuGw2NoOskKS4bDXWU6xgpLhsNTYzjECkuGw01hN8IKS4bDSV82wApLhsNFXzS+CkuGwz1dMrYKS4bDNVsu" type="audio/wav">
+    </audio>
+
+    <script>
+        // ======================= KONFIGURASI =======================
+        const GEMINI_API_KEY = "AQ.Ab8RN6L-Y_7LhVIFZhZPD8ZweTq7xf8XOsRM9w6OZ7pIt-Xtlw"; // Ganti dengan key pribadi Anda
+        
+        // Data master untuk semua ticker (watchlist + radar disatukan)
+        let masterData = {}; // { ticker: { prev, current, high, low, history, tag, tagColor, volLabel, alertPrice } }
+        
+        // Default watchlist
+        const DEFAULT_WATCHLIST_TICKERS = ['BABY', 'CTTH', 'GRIA'];
+        const DEFAULT_RADAR_TICKERS = [
+            'BABY','CTTH','GRIA','AHAP','ASBI','BULL','FOOD','DEWI','NATO','CNMA','LPKR',
+            'AWAN','VISI','KREN','NZIA','META','PNLF','ADRO','BBRI','GOTO'
+        ];
+        
+        // Inisialisasi masterData dari default
+        function initMasterData() {
+            DEFAULT_RADAR_TICKERS.forEach(t => {
+                masterData[t] = {
+                    prev: 100, current: 100, high: 100, low: 100,
+                    history: [100,100,100], tag: 'LOADING', tagColor: 'green', volLabel: 'Memuat...', alertPrice: null
+                };
+            });
+            // Override watchlist dengan data awal yang lebih baik
+            masterData['BABY'] = { prev: 104, current: 140, high:140, low:122, history:[135,136,138,137,139,140], tag:'MOMENTUM ARA', tagColor:'green', volLabel:'Extreme', alertPrice:null };
+            masterData['CTTH'] = { prev: 96, current: 129, high:129, low:84, history:[124,126,125,128,127,129], tag:'MOMENTUM ARA', tagColor:'green', volLabel:'High', alertPrice:null };
+            masterData['GRIA'] = { prev: 168, current: 143, high:206, low:143, history:[155,152,148,145,144,143], tag:'PANTULAN', tagColor:'red', volLabel:'Volatile', alertPrice:null };
+        }
+        initMasterData();
+        
+        // Watchlist (urutan ticker yang ditampilkan)
+        let watchlistOrder = JSON.parse(localStorage.getItem('dharma_watchlist_order')) || [...DEFAULT_WATCHLIST_TICKERS];
+        let priceAlerts = JSON.parse(localStorage.getItem('dharma_alerts')) || [];
+        let activeTicker = null;
+        let isPriceLocked = false;
+        let currentProxyIndex = 0;
+        let fetchInterval = null;
+        
+        // Persistence
+        function persistOrder() {
+            localStorage.setItem('dharma_watchlist_order', JSON.stringify(watchlistOrder));
+        }
+        function persistAlerts() {
+            localStorage.setItem('dharma_alerts', JSON.stringify(priceAlerts));
+        }
+        
+        // ======================= UI RENDER EFISIEN =======================
+        function renderAllUI() {
+            renderPrimaryCards();
+            renderWatchlistTable();
+            renderTop10Tables();
+            renderAlerts();
+            updateStats();
+            drawAllSparklines();
+            updateTickerTape();
+        }
+        
+        function renderPrimaryCards() {
+            const container = document.getElementById('primary-cards-container');
+            if (!container) return;
+            const top3 = watchlistOrder.slice(0,3);
+            container.innerHTML = '';
+            for (let ticker of top3) {
+                const s = masterData[ticker];
+                if (!s) continue;
+                const change = ((s.current - s.prev) / s.prev * 100).toFixed(2);
+                const isPos = change >= 0;
+                const badgeClass = s.tagColor === 'green' ? 'bg-emerald-900/40 border-emerald-700/50 text-emerald-400' : 'bg-red-900/40 border-red-700/50 text-red-400';
+                container.innerHTML += `
+                    <div class="glass-panel p-4 rounded-xl card-hover cursor-pointer" onclick="fillCalculator('${ticker}')">
+                        <div class="flex justify-between items-start">
+                            <div><span class="text-[9px] font-bold px-2 py-0.5 ${badgeClass} rounded border">${s.tag}</span><h2 class="text-2xl font-black mt-1">${ticker}</h2></div>
+                            <div class="text-right"><p id="card-price-${ticker}" class="text-xl font-bold">Rp${s.current.toLocaleString('id-ID')}</p><p id="card-change-${ticker}" class="text-xs font-bold ${isPos?'text-emerald-400':'text-red-400'}">${isPos?'+':''}${change}%</p></div>
+                        </div>
+                        <div class="my-2"><canvas id="spark-${ticker}" class="spark-canvas" width="300" height="50"></canvas></div>
+                        <div class="grid grid-cols-4 gap-1 text-center text-[10px] bg-slate-900/50 p-2 rounded-lg">
+                            <div><span class="text-gray-500">Open</span><br><span id="card-open-${ticker}">${s.prev.toLocaleString('id-ID')}</span></div>
+                            <div><span class="text-gray-500">High</span><br><span id="card-high-${ticker}" class="text-emerald-400">${(s.high || s.current).toLocaleString('id-ID')}</span></div>
+                            <div><span class="text-gray-500">Low</span><br><span id="card-low-${ticker}" class="text-red-400">${(s.low || s.current).toLocaleString('id-ID')}</span></div>
+                            <div><span class="text-gray-500">RR</span><br><span id="card-rr-${ticker}" class="text-blue-400">-</span></div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        function renderWatchlistTable() {
+            const tbody = document.getElementById('watchlist-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            for (let ticker of watchlistOrder) {
+                const s = masterData[ticker];
+                if (!s) continue;
+                const change = ((s.current - s.prev) / s.prev * 100).toFixed(2);
+                const isPos = change >= 0;
+                const volClass = isPos ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400';
+                const rr = calculateQuickRR(s.current, s.prev);
+                const rrColor = rr >= 2 ? 'text-emerald-400' : rr >= 1 ? 'text-yellow-400' : 'text-red-400';
+                tbody.innerHTML += `
+                    <tr id="row-${ticker}" class="hover:bg-slate-700/30 transition cursor-pointer" onclick="fillCalculator('${ticker}')">
+                        <td class="py-2.5 font-bold text-white">${ticker}</td>
+                        <td id="table-price-${ticker}" class="py-2.5 font-semibold">Rp${s.current.toLocaleString('id-ID')}</td>
+                        <td id="table-change-${ticker}" class="py-2.5 font-bold ${isPos?'text-emerald-400':'text-red-400'}">${isPos?'+':''}${change}%</td>
+                        <td class="py-2.5"><span class="text-[9px] px-1.5 py-0.5 rounded ${volClass}">${s.volLabel}</span></td>
+                        <td class="py-2.5 text-center font-bold text-[10px] ${rrColor}">1:${rr.toFixed(1)}</td>
+                        <td class="py-2.5 text-right">
+                            <button onclick="setAlertFromRow(event, '${ticker}')" class="text-amber-500 hover:text-amber-400 text-[10px] px-1.5 py-0.5 mr-1">🔔</button>
+                            <button onclick="deleteTicker(event, '${ticker}')" class="text-red-500 hover:text-red-400 text-[10px] px-1.5 py-0.5 border border-red-900/30 rounded bg-red-950/20">✕</button>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        function updateSingleTickerUI(ticker, oldPrice, newPrice) {
+            const s = masterData[ticker];
+            if (!s) return;
+            const change = ((s.current - s.prev) / s.prev * 100).toFixed(2);
+            const isPos = change >= 0;
+            
+            // Update card if exists
+            const priceCard = document.getElementById(`card-price-${ticker}`);
+            if (priceCard) {
+                priceCard.innerText = `Rp${s.current.toLocaleString('id-ID')}`;
+                document.getElementById(`card-change-${ticker}`).innerHTML = `${isPos?'+':''}${change}%`;
+                document.getElementById(`card-open-${ticker}`).innerText = s.prev.toLocaleString('id-ID');
+                if(document.getElementById(`card-high-${ticker}`)) document.getElementById(`card-high-${ticker}`).innerText = (s.high || s.current).toLocaleString('id-ID');
+                if(document.getElementById(`card-low-${ticker}`)) document.getElementById(`card-low-${ticker}`).innerText = (s.low || s.current).toLocaleString('id-ID');
+                const rr = calculateQuickRR(s.current, s.prev);
+                const rrSpan = document.getElementById(`card-rr-${ticker}`);
+                if(rrSpan) { rrSpan.innerText = `1:${rr.toFixed(1)}`; rrSpan.className = `text-blue-400 ${rr>=2?'text-emerald-400':rr>=1?'text-yellow-400':'text-red-400'}`; }
+                drawSparkline(ticker);
+            }
+            
+            // Update table row
+            const priceCell = document.getElementById(`table-price-${ticker}`);
+            if (priceCell) {
+                priceCell.innerText = `Rp${s.current.toLocaleString('id-ID')}`;
+                const changeCell = document.getElementById(`table-change-${ticker}`);
+                changeCell.innerHTML = `${isPos?'+':''}${change}%`;
+                changeCell.className = `py-2.5 font-bold ${isPos?'text-emerald-400':'text-red-400'}`;
+                const row = document.getElementById(`row-${ticker}`);
+                if (row) {
+                    row.classList.add(newPrice > oldPrice ? 'flash-green' : 'flash-red');
+                    setTimeout(() => row.classList.remove('flash-green', 'flash-red'), 300);
+                }
+            }
+            
+            if (activeTicker === ticker && !isPriceLocked) {
+                document.getElementById('calc-buy').value = s.current;
+                autoSetSLTP();
+                calculateProfit();
+            }
+            
+            checkPriceAlert(ticker, s.current);
+            updateStats(); // update stat bar
+            updateTickerTape();
+        }
+        
+        function drawSparkline(ticker) {
+            const canvas = document.getElementById(`spark-${ticker}`);
+            if (!canvas) return;
+            const s = masterData[ticker];
+            if (!s || !s.history || s.history.length < 2) return;
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width === 0) return;
+            canvas.width = rect.width * 2;
+            canvas.height = rect.height * 2;
+            ctx.scale(2,2);
+            const w = rect.width, h = rect.height;
+            ctx.clearRect(0,0,w,h);
+            const hist = s.history;
+            const min = Math.min(...hist);
+            const max = Math.max(...hist);
+            const range = max-min || 1;
+            const step = w / (hist.length-1);
+            const isUp = hist[hist.length-1] >= hist[0];
+            ctx.beginPath();
+            ctx.strokeStyle = isUp ? '#10b981' : '#ef4444';
+            ctx.lineWidth = 1.5;
+            hist.forEach((val,i) => {
+                const x = i*step;
+                const y = h - ((val-min)/range)*(h*0.8) - (h*0.1);
+                if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+            });
+            ctx.stroke();
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0,0,0,h);
+            grad.addColorStop(0, isUp ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+        }
+        
+        function drawAllSparklines() {
+            watchlistOrder.forEach(t => drawSparkline(t));
+        }
+        
+        function updateStats() {
+            const tickers = watchlistOrder.map(t => masterData[t]).filter(s => s);
+            document.getElementById('stat-total').innerText = tickers.length;
+            const bullish = tickers.filter(s => s.current > s.prev).length;
+            const bearish = tickers.filter(s => s.current < s.prev).length;
+            document.getElementById('stat-bullish').innerText = bullish;
+            document.getElementById('stat-bearish').innerText = bearish;
+            const avg = tickers.length ? (tickers.reduce((a,s) => a + ((s.current-s.prev)/s.prev*100),0)/tickers.length).toFixed(2) : 0;
+            const avgEl = document.getElementById('stat-avg');
+            avgEl.innerText = (avg>=0?'+':'')+avg+'%';
+            avgEl.className = `text-xl font-black ${avg>=0?'text-emerald-400':'text-red-400'}`;
+        }
+        
+        function updateTickerTape() {
+            const tape = document.getElementById('ticker-tape');
+            if (!tape) return;
+            const items = watchlistOrder.slice(0,12).map(ticker => {
+                const s = masterData[ticker];
+                if(!s) return '';
+                const ch = ((s.current - s.prev)/s.prev*100).toFixed(1);
+                const color = ch>=0 ? 'text-emerald-400' : 'text-red-400';
+                return `<span class="${color} mr-5">${ticker} <span class="text-gray-400">${s.current.toLocaleString('id-ID')}</span> ${ch>=0?'+':''}${ch}%</span>`;
+            }).join('');
+            tape.innerHTML = `<span class="text-gray-500 mr-4">📊 MARKET TAPE:</span>${items}${items}`;
+        }
+        
+        // ======================= DATA FETCH (6 detik, efisien) =======================
+        async function fetchMarketFeed() {
+            const startTime = performance.now();
+            const allTickers = Object.keys(masterData);
+            if (allTickers.length === 0) return;
+            const symbols = allTickers.map(t => `${t}.JK`).join(',');
+            const yahooURL = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${symbols}`;
+            const proxies = [
+                `https://api.allorigins.win/get?url=${encodeURIComponent(yahooURL)}`,
+                `https://corsproxy.io/?${encodeURIComponent(yahooURL)}`
+            ];
+            let success = false;
+            for (let i=0; i<proxies.length; i++) {
+                const proxy = proxies[currentProxyIndex];
+                try {
+                    const resp = await fetch(proxy);
+                    if (!resp.ok) throw new Error();
+                    let data = await resp.json();
+                    let contents = currentProxyIndex === 0 ? data.contents : data;
+                    if (typeof contents === 'string') contents = JSON.parse(contents);
+                    if (!contents?.quoteResponse?.result?.length) throw new Error();
+                    const quotes = contents.quoteResponse.result;
+                    for (let quote of quotes) {
+                        const ticker = quote.symbol.replace('.JK', '');
+                        if (!masterData[ticker]) continue;
+                        const newPrice = Math.round(quote.regularMarketPrice);
+                        if (!newPrice) continue;
+                        const oldPrice = masterData[ticker].current;
+                        masterData[ticker].prev = Math.round(quote.regularMarketPreviousClose) || masterData[ticker].prev;
+                        masterData[ticker].current = newPrice;
+                        masterData[ticker].high = Math.round(quote.regularMarketDayHigh) || newPrice;
+                        masterData[ticker].low = Math.round(quote.regularMarketDayLow) || newPrice;
+                        if (!masterData[ticker].history) masterData[ticker].history = [];
+                        masterData[ticker].history.push(newPrice);
+                        if (masterData[ticker].history.length > 30) masterData[ticker].history.shift();
+                        // Auto tag
+                        const pct = ((newPrice - masterData[ticker].prev) / masterData[ticker].prev) * 100;
+                        if (pct >= 10) { masterData[ticker].tag = "BULLISH"; masterData[ticker].tagColor = "green"; masterData[ticker].volLabel = "Extreme"; }
+                        else if (pct >= 3) { masterData[ticker].tag = "MOMENTUM"; masterData[ticker].tagColor = "green"; masterData[ticker].volLabel = "High"; }
+                        else if (pct >= 0) { masterData[ticker].tag = "STABLE"; masterData[ticker].tagColor = "green"; masterData[ticker].volLabel = "Normal"; }
+                        else if (pct >= -3) { masterData[ticker].tag = "WEAK"; masterData[ticker].tagColor = "red"; masterData[ticker].volLabel = "Low"; }
+                        else { masterData[ticker].tag = "DUMP"; masterData[ticker].tagColor = "red"; masterData[ticker].volLabel = "Panic"; }
+                        updateSingleTickerUI(ticker, oldPrice, newPrice);
+                    }
+                    const latency = Math.round(performance.now() - startTime);
+                    document.getElementById('status-indicator').className = "w-2.5 h-2.5 bg-emerald-500 rounded-full pulse-dot";
+                    document.getElementById('feed-status').innerHTML = "LIVE";
+                    document.getElementById('feed-status').className = "text-emerald-400 font-semibold text-xs";
+                    document.getElementById('latency-display').innerText = latency;
+                    success = true;
+                    break;
+                } catch(e) {
+                    currentProxyIndex = (currentProxyIndex + 1) % proxies.length;
+                }
+            }
+            if (!success) {
+                document.getElementById('status-indicator').className = "w-2.5 h-2.5 bg-red-500 rounded-full";
+                document.getElementById('feed-status').innerHTML = "OFFLINE";
+                document.getElementById('feed-status').className = "text-red-400 font-semibold text-xs";
+            }
+            renderTop10Tables(); // refresh radar tables
+        }
+        
+        function renderTop10Tables() {
+            const allEntries = Object.entries(masterData).map(([ticker, s]) => ({ ticker, price: s.current, change: ((s.current - s.prev)/s.prev*100) }));
+            const gainers = [...allEntries].sort((a,b) => b.change - a.change).slice(0,10);
+            const losers = [...allEntries].sort((a,b) => a.change - b.change).slice(0,10);
+            const gainerBody = document.getElementById('top-gainers-body');
+            const loserBody = document.getElementById('top-losers-body');
+            if(gainerBody) gainerBody.innerHTML = gainers.map((g,i) => `<tr class="cursor-pointer hover:bg-slate-700/30" onclick="fillCalculator('${g.ticker}')"><td class="py-1.5 text-gray-500">${i+1}</td><td class="font-bold">${g.ticker}</td><td>Rp${g.price.toLocaleString('id-ID')}</td><td class="text-right font-bold ${g.change>=0?'text-emerald-400':'text-red-400'}">${g.change>=0?'+':''}${g.change.toFixed(2)}%</td></tr>`).join('');
+            if(loserBody) loserBody.innerHTML = losers.map((l,i) => `<tr class="cursor-pointer hover:bg-slate-700/30" onclick="fillCalculator('${l.ticker}')"><td class="py-1.5 text-gray-500">${i+1}</td><td class="font-bold">${l.ticker}</td><td>Rp${l.price.toLocaleString('id-ID')}</td><td class="text-right font-bold ${l.change>=0?'text-emerald-400':'text-red-400'}">${l.change>=0?'+':''}${l.change.toFixed(2)}%</td></tr>`).join('');
+        }
+        
+        // ======================= MANAJEMEN WATCHLIST =======================
+        function addNewTicker() {
+            let ticker = document.getElementById('new-ticker-input').value.trim().toUpperCase();
+            if (!ticker) return;
+            if (!/^[A-Z]{2,5}$/.test(ticker)) return alert('Format ticker tidak valid');
+            if (masterData[ticker]) {
+                if (!watchlistOrder.includes(ticker)) {
+                    watchlistOrder.push(ticker);
+                    persistOrder();
+                    renderAllUI();
+                } else alert('Sudah ada di watchlist');
+                return;
+            }
+            masterData[ticker] = { prev: 100, current: 100, high: 100, low: 100, history: [100,100,100], tag: 'NEW', tagColor: 'green', volLabel: 'Loading', alertPrice: null };
+            watchlistOrder.push(ticker);
+            persistOrder();
+            renderAllUI();
+            fetchMarketFeed();
+            document.getElementById('new-ticker-input').value = '';
+        }
+        
+        function deleteTicker(event, ticker) {
+            event.stopPropagation();
+            if (confirm(`Hapus ${ticker} dari watchlist?`)) {
+                const idx = watchlistOrder.indexOf(ticker);
+                if (idx !== -1) watchlistOrder.splice(idx,1);
+                persistOrder();
+                renderAllUI();
+                if (activeTicker === ticker) activeTicker = null;
+            }
+        }
+        
+        function resetWatchlist() {
+            if (confirm('Reset watchlist ke default?')) {
+                watchlistOrder = [...DEFAULT_WATCHLIST_TICKERS];
+                persistOrder();
+                renderAllUI();
+                fetchMarketFeed();
+            }
+        }
+        
+        function sortWatchlistByMomentum() {
+            watchlistOrder.sort((a,b) => {
+                const pctA = (masterData[a].current - masterData[a].prev) / masterData[a].prev;
+                const pctB = (masterData[b].current - masterData[b].prev) / masterData[b].prev;
+                return pctB - pctA;
+            });
+            persistOrder();
+            renderAllUI();
+        }
+        
+        function sortWatchlistByName() {
+            watchlistOrder.sort((a,b) => a.localeCompare(b));
+            persistOrder();
+            renderAllUI();
+        }
+        
+        // ======================= PRICE ALERTS =======================
+        function renderAlerts() {
+            const container = document.getElementById('alerts-container');
+            if (!container) return;
+            if (priceAlerts.length === 0) { container.innerHTML = '<div class="text-gray-500 text-center py-2">Belum ada alert</div>'; return; }
+            container.innerHTML = priceAlerts.map((alert, idx) => {
+                const s = masterData[alert.ticker];
+                const current = s ? s.current : 0;
+                const hit = alert.triggered ? 'line-through opacity-50' : '';
+                const status = alert.triggered ? '✅' : (current >= alert.price ? '⏳' : '⏸️');
+                return `<div class="flex justify-between items-center ${hit} bg-slate-900/50 px-2 py-1 rounded"><span>${status} ${alert.ticker} @ Rp${alert.price.toLocaleString('id-ID')}</span><button onclick="removeAlert(${idx})" class="text-red-500">✕</button></div>`;
+            }).join('');
+        }
+        
+        function addPriceAlert() {
+            if (!activeTicker) return alert('Pilih ticker dulu (klik di tabel)');
+            const price = parseFloat(document.getElementById('alert-price-input').value);
+            if (!price || price <= 0) return alert('Masukkan harga target');
+            priceAlerts.push({ ticker: activeTicker, price: price, triggered: false });
+            persistAlerts();
+            renderAlerts();
+            document.getElementById('alert-price-input').value = '';
+        }
+        
+        function setAlertFromRow(event, ticker) {
+            event.stopPropagation();
+            activeTicker = ticker;
+            const price = masterData[ticker]?.current || 0;
+            const target = Math.ceil(price * 1.03);
+            priceAlerts.push({ ticker: ticker, price: target, triggered: false });
+            persistAlerts();
+            renderAlerts();
+            if (Notification.permission === 'granted') new Notification('🔔 Alert Set', { body: `${ticker} @ Rp${target.toLocaleString('id-ID')}` });
+        }
+        
+        function removeAlert(idx) {
+            priceAlerts.splice(idx,1);
+            persistAlerts();
+            renderAlerts();
+        }
+        
+        function checkPriceAlert(ticker, price) {
+            priceAlerts.forEach(alert => {
+                if (alert.ticker === ticker && !alert.triggered && price >= alert.price) {
+                    alert.triggered = true;
+                    persistAlerts();
+                    renderAlerts();
+                    if (Notification.permission === 'granted') new Notification('🎯 TARGET TERCAPAI!', { body: `${ticker} mencapai Rp${price.toLocaleString('id-ID')}` });
+                    const sound = document.getElementById('alert-sound');
+                    if (sound) sound.play().catch(()=>{});
+                }
+            });
+        }
+        
+        function requestNotificationPermission() {
+            if (Notification.permission !== 'granted') Notification.requestPermission();
+        }
+        
+        // ======================= KALKULATOR =======================
+        function calculateQuickRR(current, prev) {
+            const changePct = Math.abs((current - prev) / prev * 100);
+            const risk = 3;
+            return changePct / risk;
+        }
+        
+        function fillCalculator(ticker) {
+            activeTicker = ticker;
+            isPriceLocked = false;
+            const price = masterData[ticker]?.current || 0;
+            document.getElementById('calc-active-ticker').innerText = ticker;
+            document.getElementById('calc-active-ticker').classList.remove('hidden');
+            const btnLock = document.getElementById('btn-lock');
+            btnLock.innerText = "🔒 Kunci";
+            btnLock.classList.remove('hidden');
+            document.getElementById('calc-buy').value = price;
+            autoSetSLTP();
+            calculateProfit();
+            generateAISignal(ticker, price);
+        }
+        
+        function autoSetSLTP() {
+            const buy = parseFloat(document.getElementById('calc-buy').value) || 0;
+            if (buy <= 0) return;
+            document.getElementById('calc-sl').value = Math.floor(buy * 0.97);
+            document.getElementById('calc-sell').value = Math.ceil(buy * 1.02);
+        }
+        
+        function setQuickTarget(pct) {
+            const buy = parseFloat(document.getElementById('calc-buy').value) || 0;
+            if (buy <= 0) return;
+            document.getElementById('calc-sell').value = Math.ceil(buy * (1 + pct/100));
+            calculateProfit();
+        }
+        
+        function togglePriceLock() {
+            isPriceLocked = !isPriceLocked;
+            const btn = document.getElementById('btn-lock');
+            if (isPriceLocked) { btn.innerText = "🔓 Lepas"; btn.className = "text-[10px] text-amber-400 font-semibold"; }
+            else { btn.innerText = "🔒 Kunci"; btn.className = "text-[10px] text-emerald-400 font-semibold"; if(activeTicker && masterData[activeTicker]) { document.getElementById('calc-buy').value = masterData[activeTicker].current; autoSetSLTP(); calculateProfit(); } }
+        }
+        
+        function calculateProfit() {
+            const buy = parseFloat(document.getElementById('calc-buy').value) || 0;
+            const sell = parseFloat(document.getElementById('calc-sell').value) || 0;
+            const sl = parseFloat(document.getElementById('calc-sl').value) || 0;
+            const lots = parseInt(document.getElementById('calc-lot').value) || 0;
+            const feePct = parseFloat(document.getElementById('calc-fee').value) || 0.4;
+            const shares = lots * 100;
+            const grossBuy = buy * shares;
+            const grossSell = sell * shares;
+            const fee = grossBuy * (feePct/200) + grossSell * (feePct/200);
+            const profit = grossSell - grossBuy - fee;
+            const roi = grossBuy > 0 ? (profit / grossBuy * 100).toFixed(2) : 0;
+            const risk = buy - sl;
+            const reward = sell - buy;
+            const rr = risk > 0 ? (reward / risk).toFixed(2) : 0;
+            document.getElementById('res-capital').innerText = `Rp${grossBuy.toLocaleString('id-ID')}`;
+            document.getElementById('res-fee').innerText = `Rp${Math.round(fee).toLocaleString('id-ID')}`;
+            const netEl = document.getElementById('res-net');
+            netEl.innerText = `${profit<0?'-':'+'}Rp${Math.abs(Math.round(profit)).toLocaleString('id-ID')}`;
+            netEl.className = `text-lg font-black block ${profit>=0?'text-emerald-400':'text-red-400'}`;
+            document.getElementById('res-pct').innerHTML = `${profit>=0?'+':''}${roi}% Return`;
+            const rrEl = document.getElementById('rr-display');
+            rrEl.innerText = `1 : ${rr}`;
+            rrEl.className = `text-lg font-black ${rr>=2?'text-emerald-400':rr>=1?'text-yellow-400':'text-red-400'}`;
+            document.getElementById('rr-bar').style.width = `${Math.min(rr*30, 100)}%`;
+            document.getElementById('rr-bar').className = `h-full rounded-full transition-all ${rr>=2?'bg-emerald-500':rr>=1?'bg-yellow-500':'bg-red-500'}`;
+        }
+        
+        // ======================= AI GEMINI =======================
+        async function generateAISignal(ticker, price) {
+            const aiBox = document.getElementById('ai-insight-box');
+            const potencyContainer = document.getElementById('ai-potency-container');
+            const potencyRate = document.getElementById('ai-potency-rate');
+            const potencyBar = document.getElementById('ai-potency-bar');
+            if (GEMINI_API_KEY === "YOUR_API_KEY_HERE" || GEMINI_API_KEY === "AQ.Ab8RN6L-Y_7LhVIFZhZPD8ZweTq7xf8XOsRM9w6OZ7pIt-Xtlw") {
+                aiBox.innerHTML = `<div class="text-amber-400">⚠️ Ganti API Key Gemini di kode (baris 370)</div>`;
+                return;
+            }
+            potencyContainer.classList.add('hidden');
+            aiBox.innerHTML = `<div class="flex items-center space-x-2"><div class="w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin"></div><span>Analisis AI...</span></div>`;
+            const s = masterData[ticker];
+            if (!s) { aiBox.innerHTML = `⚠️ Data tidak tersedia`; return; }
+            const changePct = ((s.current - s.prev)/s.prev*100).toFixed(2);
+            const prompt = `Kamu AI trader IDX. Saham ${ticker}, harga Rp${price}, perubahan ${changePct}%. JSON: {"action":"BELI/JUAL/WAIT","potency":0-100,"text":"ulasan singkat dengan TP dan SL"}`;
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+                const response = await fetch(url, {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+                });
+                const result = await response.json();
+                let raw = result.candidates[0].content.parts[0].text;
+                const jsonMatch = raw.match(/\{[\s\S]*\}/);
+                if (!jsonMatch) throw new Error('No JSON');
+                const data = JSON.parse(jsonMatch[0]);
+                aiBox.innerHTML = data.text || "Tidak ada ulasan";
+                aiBox.className = "bg-slate-950 p-3 rounded-lg border border-blue-800/30 text-[11px] text-gray-200";
+                const potency = parseInt(data.potency) || 50;
+                potencyRate.innerText = `${potency}%`;
+                potencyBar.style.width = `${potency}%`;
+                potencyBar.className = `h-full rounded-full transition-all ${potency>=70?'bg-emerald-500':potency>=45?'bg-yellow-500':'bg-red-500'}`;
+                potencyContainer.classList.remove('hidden');
+            } catch(e) {
+                aiBox.innerHTML = `⚠️ AI Error: ${e.message}`;
+                aiBox.className = "bg-slate-950 p-3 rounded-lg border border-red-900/40 text-red-300 text-[11px]";
+            }
+        }
+        
+        // ======================= INIT =======================
+        function launchDashboard() {
+            document.getElementById('welcome-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-screen').remove();
+                document.getElementById('main-dashboard').classList.remove('hidden');
+                renderAllUI();
+                fetchMarketFeed();
+                if (fetchInterval) clearInterval(fetchInterval);
+                fetchInterval = setInterval(fetchMarketFeed, 6000);
+                calculateProfit();
+                if (Notification.permission === 'default') Notification.requestPermission();
+                ['calc-buy','calc-sell','calc-lot','calc-fee','calc-sl'].forEach(id => {
+                    document.getElementById(id).addEventListener('input', () => {
+                        if (id === 'calc-buy') { isPriceLocked = true; document.getElementById('btn-lock').innerText = "🔓 Lepas"; }
+                        calculateProfit();
+                    });
+                });
+                window.addEventListener('resize', () => { clearTimeout(window._resizeTimer); window._resizeTimer = setTimeout(drawAllSparklines, 200); });
+            }, 400);
+        }
+        
+        window.addNewTicker = addNewTicker;
+        window.deleteTicker = deleteTicker;
+        window.resetWatchlist = resetWatchlist;
+        window.fillCalculator = fillCalculator;
+        window.togglePriceLock = togglePriceLock;
+        window.setQuickTarget = setQuickTarget;
+        window.sortWatchlistByMomentum = sortWatchlistByMomentum;
+        window.sortWatchlistByName = sortWatchlistByName;
+        window.addPriceAlert = addPriceAlert;
+        window.setAlertFromRow = setAlertFromRow;
+        window.removeAlert = removeAlert;
+        window.requestNotificationPermission = requestNotificationPermission;
+        window.launchDashboard = launchDashboard;
+    </script>
+</body>
+  </html>
